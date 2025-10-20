@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 
 # 定义菜谱的类型接口
 class Ingredient(BaseModel):
@@ -77,4 +77,25 @@ class DishRecommendation(BaseModel):
     meat_dish_count: int
     vegetable_dish_count: int
     dishes: List[SimpleRecipe]
-    message: str 
+    message: str
+
+# 定义搜索相关接口
+class SearchFilter(BaseModel):
+    keywords: Optional[str] = None
+    ingredients: Optional[List[str]] = None
+    category: Optional[str] = None
+    difficulty: Optional[int] = None
+    max_results: Optional[int] = 50
+
+class SearchResult(BaseModel):
+    recipes: List[SimpleRecipe]
+    total_count: int
+    search_criteria: SearchFilter
+    message: Optional[str] = None
+
+class SearchResponse(BaseModel):
+    results: List[SimpleRecipe]
+    total_count: int
+    search_filters: Dict[str, Any]
+    message: Optional[str] = None
+    execution_time_ms: Optional[int] = None 

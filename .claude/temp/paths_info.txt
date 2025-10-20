@@ -1,0 +1,6 @@
+Running prerequisite check to get requirement paths...
+
+REQ_ID: REQ-001
+REQ_TYPE: feature
+REQ_DIR: /home/lingfeng/hub_repos/howtocook-py-mcp/devflow/requirements/REQ-001
+AVAILABLE_DOCS:

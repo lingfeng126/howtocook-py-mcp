@@ -1,0 +1,9 @@
+{
+  "changeId": "req-001-add-mcp-tool-for-recipe-searching",
+  "generatedAt": "2025-10-20T21:16:26+08:00",
+  "requirements": [],
+  "tasks": {},
+  "links": [],
+  "relatedRequirements": ["REQ-001"],
+  "capabilities": []
+}

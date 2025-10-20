@@ -334,5 +334,10 @@ async def recommend_meals(
     return json.dumps(meal_plan.model_dump(), ensure_ascii=False, indent=2)
 
 
+# 注册搜索菜谱工具
+from .tools.search_recipes import register_search_tool
+register_search_tool(app)
+
+
 if __name__ == "__main__":
     app.run(transport="sse")

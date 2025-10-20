@@ -1,0 +1,15 @@
+{
+  "reqId": "REQ-001",
+  "title": "add mcp tool for recipe searching",
+  "status": "epic-completed",
+  "phase": "implementation-ready",
+  "createdAt": "2025-10-20T21:16:26+08:00",
+  "updatedAt": "2025-10-20T21:30:00+08:00",
+  "change_id": "req-001-add-mcp-tool-for-recipe-searching",
+  "prdGenerated": true,
+  "prdGeneratedAt": "2025-10-20T21:30:00+08:00",
+  "epicGenerated": true,
+  "epicGeneratedAt": "2025-10-20T21:45:00+08:00",
+  "dualTrackStatus": "no-conflicts-detected",
+  "nextStep": "implementation"
+}
