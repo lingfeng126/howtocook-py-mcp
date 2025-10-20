@@ -12,7 +12,7 @@ from mcp.server import FastMCP
 
 from ..data.recipes import fetch_recipes
 from ..types.models import SearchFilter, SearchResponse
-from ..utils.search_utils import apply_search_filters, convert_to_simple_recipes
+from ..utils.search_utils import apply_search_filters, convert_to_simple_recipes, MAX_KEYWORD_LENGTH, MAX_INGREDIENT_LENGTH, MAX_CATEGORY_LENGTH
 
 
 def validate_search_params(
@@ -23,7 +23,7 @@ def validate_search_params(
     max_results: Optional[int] = None
 ) -> None:
     """
-    Validate search parameters.
+    Validate search parameters with comprehensive security checks.
 
     Args:
         keywords: Keywords to search for
@@ -39,27 +39,53 @@ def validate_search_params(
     if not any([keywords, ingredients, category, difficulty is not None]):
         raise ValueError("At least one search criterion must be provided")
 
-    # Validate keyword type
-    if keywords is not None and not isinstance(keywords, str):
-        raise ValueError("Keywords must be a string")
+    # Validate keyword type and length
+    if keywords is not None:
+        if not isinstance(keywords, str):
+            raise ValueError("Keywords must be a string")
+        if len(keywords) > MAX_KEYWORD_LENGTH:
+            raise ValueError(f"Keywords too long (max {MAX_KEYWORD_LENGTH} characters)")
+        if not keywords.strip():
+            raise ValueError("Keywords cannot be empty or whitespace only")
 
-    # Validate ingredients type
-    if ingredients is not None and not isinstance(ingredients, list):
-        raise ValueError("Ingredients must be a list")
+    # Validate ingredients type and count
+    if ingredients is not None:
+        if not isinstance(ingredients, list):
+            raise ValueError("Ingredients must be a list")
+        if len(ingredients) > 50:  # Prevent resource exhaustion
+            raise ValueError("Too many ingredients provided (maximum 50 allowed)")
+
+        # Validate each ingredient
+        for i, ingredient in enumerate(ingredients):
+            if not isinstance(ingredient, str):
+                raise ValueError(f"Ingredient at index {i} must be a string")
+            if len(ingredient) > MAX_INGREDIENT_LENGTH:
+                raise ValueError(f"Ingredient at index {i} too long (max {MAX_INGREDIENT_LENGTH} characters)")
+
+    # Validate category type and length
+    if category is not None:
+        if not isinstance(category, str):
+            raise ValueError("Category must be a string")
+        if len(category) > MAX_CATEGORY_LENGTH:
+            raise ValueError(f"Category too long (max {MAX_CATEGORY_LENGTH} characters)")
+        if not category.strip():
+            raise ValueError("Category cannot be empty or whitespace only")
 
     # Validate difficulty range
-    if difficulty is not None and not isinstance(difficulty, int):
-        raise ValueError("Difficulty must be an integer")
-
-    if difficulty is not None and (difficulty < 1 or difficulty > 5):
-        raise ValueError("Difficulty must be between 1 and 5")
+    if difficulty is not None:
+        if not isinstance(difficulty, int):
+            raise ValueError("Difficulty must be an integer")
+        if difficulty < 1 or difficulty > 5:
+            raise ValueError("Difficulty must be between 1 and 5")
 
     # Validate max_results
-    if max_results is not None and not isinstance(max_results, int):
-        raise ValueError("Max results must be an integer")
-
-    if max_results is not None and max_results <= 0:
-        raise ValueError("Max results must be a positive integer")
+    if max_results is not None:
+        if not isinstance(max_results, int):
+            raise ValueError("Max results must be an integer")
+        if max_results <= 0:
+            raise ValueError("Max results must be a positive integer")
+        if max_results > 1000:  # Prevent resource exhaustion
+            raise ValueError("Max results too large (maximum 1000 allowed)")
 
 
 async def search_recipes(
@@ -135,13 +161,19 @@ async def search_recipes(
         return response.model_dump_json(ensure_ascii=False, indent=2)
 
     except Exception as error:
-        # Handle any unexpected errors
+        # Handle any unexpected errors without exposing sensitive information
         execution_time_ms = int((time.time() - start_time) * 1000)
+
+        # Log the actual error for debugging (but don't expose to user)
+        import logging
+        logging.getLogger(__name__).error(f"Search error: {error}", exc_info=True)
+
+        # Return generic error message to prevent information disclosure
         response = SearchResponse(
             results=[],
             total_count=0,
             search_filters=search_filter.model_dump(),
-            message=f"Search failed: {str(error)}",
+            message="Search service temporarily unavailable. Please try again later.",
             execution_time_ms=execution_time_ms
         )
         return response.model_dump_json(ensure_ascii=False, indent=2)

@@ -14,6 +14,66 @@ from ..types.models import Recipe, SimpleRecipe, SearchFilter
 from ..utils.recipe_utils import simplify_recipe
 
 
+# Security constants
+MAX_KEYWORD_LENGTH = 1000
+MAX_INGREDIENT_LENGTH = 100
+MAX_CATEGORY_LENGTH = 100
+
+
+def sanitize_search_term(term: str) -> str:
+    """
+    Sanitize search term to prevent injection and special characters.
+
+    Args:
+        term: Raw search term from user input
+
+    Returns:
+        Sanitized search term safe for processing
+    """
+    if not term:
+        return ""
+
+    # Remove potentially dangerous characters that could cause issues
+    sanitized = re.sub(r'[<>"\'\&;|`{}[\]\\]', '', term)
+
+    # Limit length to prevent DoS
+    if len(sanitized) > MAX_KEYWORD_LENGTH:
+        sanitized = sanitized[:MAX_KEYWORD_LENGTH]
+
+    return sanitized.strip()
+
+
+def validate_ingredient_name(ingredient: str) -> str:
+    """
+    Validate and sanitize ingredient name.
+
+    Args:
+        ingredient: Raw ingredient name
+
+    Returns:
+        Validated ingredient name
+
+    Raises:
+        ValueError: If ingredient name is invalid
+    """
+    if not isinstance(ingredient, str):
+        raise ValueError("Ingredient must be a string")
+
+    if not ingredient.strip():
+        raise ValueError("Ingredient cannot be empty")
+
+    # Remove special characters and limit length
+    sanitized = re.sub(r'[<>"\'\&;|`{}[\]\\]', '', ingredient.strip())
+
+    if len(sanitized) > MAX_INGREDIENT_LENGTH:
+        raise ValueError(f"Ingredient name too long (max {MAX_INGREDIENT_LENGTH} characters)")
+
+    if not sanitized:
+        raise ValueError("Ingredient contains only invalid characters")
+
+    return sanitized
+
+
 def match_keywords(recipes: List[Recipe], keywords: str) -> List[Recipe]:
     """
     Find recipes containing keywords in name or description.
@@ -28,8 +88,13 @@ def match_keywords(recipes: List[Recipe], keywords: str) -> List[Recipe]:
     if not keywords or not keywords.strip():
         return []
 
+    # Sanitize keywords to prevent injection attacks
+    sanitized_keywords = sanitize_search_term(keywords)
+    if not sanitized_keywords:
+        return []
+
     # Split keywords into individual terms
-    keyword_terms = [term.strip() for term in keywords.split() if term.strip()]
+    keyword_terms = [term.strip() for term in sanitized_keywords.split() if term.strip()]
     if not keyword_terms:
         return []
 
@@ -59,8 +124,16 @@ def match_ingredients(recipes: List[Recipe], ingredients: List[str]) -> List[Rec
     if not ingredients:
         return []
 
-    # Normalize ingredient names (lowercase, remove whitespace)
-    search_ingredients = [ing.strip().lower() for ing in ingredients if ing.strip()]
+    # Validate and sanitize all ingredients
+    search_ingredients = []
+    for ingredient in ingredients:
+        try:
+            validated = validate_ingredient_name(ingredient)
+            search_ingredients.append(validated.lower())
+        except ValueError:
+            # Skip invalid ingredients but continue with valid ones
+            continue
+
     if not search_ingredients:
         return []
 
